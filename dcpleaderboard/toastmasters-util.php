@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 function get_report_date() {
-    return date('n/d/Y', strtotime('-1 day'));
+    return date('n/d/Y', strtotime('last day of this month'));
 }
 
 function get_end_of_previous_year_date() {
@@ -57,10 +57,10 @@ function get_previous_programme_year() {
 }
 
 function build_dashboard_url_club_progress(string $district){
-    return 'https://dashboards.toastmasters.org/'.get_programme_year().'/export.aspx?type=CSV&report=clubperformance~'.$district.'~'.get_report_date().'~~'.get_programme_year();
+    return 'https://dashboards.toastmasters.org/export.aspx?type=CSV&report=clubperformance~'.$district.'~'.get_report_date().'~~'.get_programme_year();
 }
 
 function build_dashboard_previous_year_url(string $district){
-    return 'https://dashboards.toastmasters.org/'.get_previous_programme_year().'/export.aspx?type=CSV&report=clubperformance~'.$district.'~'.get_end_of_previous_year_date().'~~'.get_previous_programme_year();
+    return 'https://dashboards.toastmasters.org/export.aspx?type=CSV&report=clubperformance~'.$district.'~'.get_end_of_previous_year_date().'~~'.get_previous_programme_year();
 }
 ?>

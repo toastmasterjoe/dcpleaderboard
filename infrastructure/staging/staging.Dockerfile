@@ -1,4 +1,4 @@
-FROM wordpress:6.1.1-php7.4-apache
+FROM wordpress:7.1.5-php8.3-apache
 
 RUN apt-get update
 RUN apt-get install -y sudo 
@@ -26,8 +26,9 @@ RUN chmod a+x wp-cli.phar
 RUN mv wp-cli.phar /usr/local/bin/wp
 
 USER root
-RUN chmod u+x /usr/bin/install_wp.sh
-RUN wp core download --version=6.6.1 --path=/var/www/html/ --allow-root 
+RUN chmod a+x /usr/bin/install_wp.sh
+RUN chown www-data:www-data /usr/bin/install_wp.sh
+RUN wp core download --version=7.1.5 --path=/var/www/html/ --allow-root 
 COPY ./plugins/wp-crontrol /var/www/html/wp-content/plugins/wp-crontrol
 
 USER www-data
