@@ -102,6 +102,9 @@ function wp_dcpleaderboard_rules_trigger_create_table() {
     $points_rule_ref = $wpdb->prefix . 'points_rule(id)';
     $dcpleaderboard_clubs_ref = $wpdb->prefix . 'dcpleaderboard_clubs(id)';
     $charset_collate = $wpdb->get_charset_collate();
+    // FK constraint names must be unique per database, so include the table prefix
+    $rule_fk = $wpdb->prefix . 'points_rule_trigger_points_rule_FK';
+    $clubs_fk = $wpdb->prefix . 'points_rule_trigger_dcpleaderboard_clubs_FK';
     $sql = "CREATE TABLE IF NOT EXISTS $table_name (
     	id INT auto_increment NOT NULL,
     	point_rule_id INT NOT NULL,
@@ -109,8 +112,8 @@ function wp_dcpleaderboard_rules_trigger_create_table() {
     	club_number varchar(45) NOT NULL,
     	created_date_time DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     	CONSTRAINT points_rule_trigger_pk PRIMARY KEY (id),
-    	CONSTRAINT points_rule_trigger_wp_points_rule_FK FOREIGN KEY (point_rule_id) REFERENCES $points_rule_ref ,
-    	CONSTRAINT points_rule_trigger_wp_dcpleaderboard_clubs_FK FOREIGN KEY (club_id) REFERENCES $dcpleaderboard_clubs_ref
+    	CONSTRAINT $rule_fk FOREIGN KEY (point_rule_id) REFERENCES $points_rule_ref ,
+    	CONSTRAINT $clubs_fk FOREIGN KEY (club_id) REFERENCES $dcpleaderboard_clubs_ref
     )
     $charset_collate;
     CREATE INDEX points_rule_trigger_club_number_IDX USING BTREE ON $table_name(club_number);
