@@ -38,7 +38,9 @@ function dcpleaderboard_options_page()
 
 function dcpleaderboard_admin_enqueue_scripts() {
   // 1. Enqueue your JavaScript file:
-  wp_enqueue_script( 'remote_script',  PLUGIN_RELATIVE_PATH.'/templates/admin/js/remote.js', array(), null, true ); // 'true' puts the script in the footer
+  // Versioned with the file's modification time, otherwise browsers keep running a cached copy after the script changes
+  $script_version = filemtime( plugin_dir_path( __FILE__ ) . '../templates/admin/js/remote.js' );
+  wp_enqueue_script( 'remote_script',  PLUGIN_RELATIVE_PATH.'/templates/admin/js/remote.js', array(), $script_version, true ); // 'true' puts the script in the footer
   // 2. Localize the data:
   wp_localize_script( 'remote_script', 'remote_script_params', array(
       'api_url' => rest_url(),
