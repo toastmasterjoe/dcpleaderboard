@@ -6,7 +6,7 @@
   "homepage": "https://github.com/toastmasterjoe/dcpleaderboard",
   "download_url": "https://github.com/toastmasterjoe/dcpleaderboard/releases/download/2.8.3/dcpleaderboard-2.8.3.zip",
   "requires": "6.6.1",
-  "tested": "6.6.1",
+  "tested": "7.1.5",
   "last_updated": "2026-11-29",
   "sections": {
     "description": "Add DCP and Distric leaderboard to your site .",
