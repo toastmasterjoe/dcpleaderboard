@@ -82,8 +82,9 @@ class PointRuleTriggerRecord {
         global $wpdb;
         self::load();
         $tableName = self::$tableName; 
+        $programmeYear = get_programme_year_start_and_end();
         $sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$tableName}
-                                WHERE point_rule_id = %d AND club_id = %d", $this->pointRuleId, $this->clubDbId);
+                                WHERE point_rule_id = %d AND club_id = %d AND created_date_time >= %s AND created_date_time <= %s", $this->pointRuleId, $this->clubDbId, $programmeYear['start_date'], $programmeYear['end_date']);
         $count = $wpdb->get_var( $sql ); 
         return intval($count);
     }
@@ -93,8 +94,9 @@ class PointRuleTriggerRecord {
         self::load();
         $tableName = self::$tableName; 
         $clubsTableName = self::$clubsTableName;
+        $programmeYear = get_programme_year_start_and_end();
         $sql = $wpdb->prepare( "SELECT * FROM {$tableName}
-                                WHERE club_id in (select id from {$clubsTableName} where district = %s) ORDER BY club_id",self::$district);
+                                WHERE club_id in (select id from {$clubsTableName} where district = %s) AND created_date_time >= %s AND created_date_time <= %s ORDER BY club_id",self::$district, $programmeYear['start_date'], $programmeYear['end_date']);
         $rows = $wpdb->get_results( $sql, ARRAY_A ); 
         $results = array();
         foreach ($rows as $row){
@@ -109,7 +111,9 @@ class PointRuleTriggerRecord {
         global $wpdb;
         self::load();
         $trigger_table = self::$tableName;
-        $trigger_counts = $wpdb->get_results($wpdb->prepare("SELECT point_rule_id, COUNT(*) as count FROM $trigger_table WHERE club_id = %d GROUP BY point_rule_id", $club_id), ARRAY_A);
+
+        $programmeYear = get_programme_year_start_and_end();
+        $trigger_counts = $wpdb->get_results($wpdb->prepare("SELECT point_rule_id, COUNT(*) as count FROM $trigger_table WHERE club_id = %d AND created_date_time >= %s AND created_date_time <= %s GROUP BY point_rule_id", $club_id, $programmeYear['start_date'], $programmeYear['end_date']), ARRAY_A);
         return array_column($trigger_counts, 'count', 'point_rule_id');
     }
 
@@ -136,7 +140,21 @@ class PointRuleTriggerRecord {
     public function deleteTrigger() {
         global $wpdb;
         $tableName = self::$tableName;
-        $result = $wpdb->query($wpdb->prepare("DELETE FROM $tableName WHERE point_rule_id = %d AND club_id = %d LIMIT 1", $this->pointRuleId, $this->clubDbId));
+        $programmeYear = get_programme_year_start_and_end();
+        $result = $wpdb->query($wpdb->prepare("DELETE FROM $tableName WHERE point_rule_id = %d AND club_id = %d  LIMIT 1", $this->pointRuleId, $this->clubDbId));
+        if ($wpdb->last_error) {
+            error_log("Database delete error: " . $wpdb->last_error);
+            return false;
+        } else {
+            return $result > 0;
+        }
+    }
+
+    public static function deleteOldTriggers() {
+        global $wpdb;
+        $tableName = self::$tableName;
+        $programmeYear = get_programme_year_start_and_end();
+        $result = $wpdb->query($wpdb->prepare("DELETE FROM $tableName WHERE created_date_time < %s", $programmeYear['start_date']));
         if ($wpdb->last_error) {
             error_log("Database delete error: " . $wpdb->last_error);
             return false;
@@ -191,6 +209,11 @@ class PointRuleTriggers {
             $triggerCounts[$ruleId] = count($triggerDates);
         }
         return $triggerCounts;
+    }
+
+    public static function deleteAllOldTriggers() {
+        PointRuleTriggerRecord::load();
+        return PointRuleTriggerRecord::deleteOldTriggers();
     }
 }
 

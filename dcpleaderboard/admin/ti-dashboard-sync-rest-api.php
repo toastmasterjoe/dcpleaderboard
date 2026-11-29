@@ -22,12 +22,24 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 require_once plugin_dir_path( __FILE__ ) . 'ti-dashboard-sync.php'; 
+require_once plugin_dir_path( __FILE__ ) . 'ti-dashbord-admin.php';
 add_action('rest_api_init', 'register_admin_routes');
 
 function register_admin_routes() {
     register_rest_route( 'dcpleaderboard/v1', '/endpoint/admin/clubs', array(
       'methods' => 'GET', // or POST, PUT, DELETE, etc.
       'callback' => 'dashboard_sync_endpoint_callback',
+      'permission_callback' => 'dcp_admin_check', // For testing, adjust for production!
+      /*'args' => array( // Optional arguments for the endpoint
+        'id' => array(
+          'validate_callback' => 'rest_validate_request_arg',
+        ),
+      ),*/
+    ));
+
+    register_rest_route( 'dcpleaderboard/v1', '/endpoint/admin/triggers/old', array(
+      'methods' => 'DELETE', // or POST, PUT, DELETE, etc.
+      'callback' => 'dashboard_clean_old_triggers_endpoint_callback',
       'permission_callback' => 'dcp_admin_check', // For testing, adjust for production!
       /*'args' => array( // Optional arguments for the endpoint
         'id' => array(
@@ -59,6 +71,14 @@ function dashboard_sync_endpoint_callback(WP_REST_Request $request ) {
     //$param1 = $request->get_param( 'param1' );
     // Perform your logic here (e.g., database queries, calculations, etc.)
     $result = dashboard_sync();
+    return rest_ensure_response( $result );
+}
+
+function dashboard_clean_old_triggers_endpoint_callback(WP_REST_Request $request ) {
+    // Get parameters from the request (if any)
+    //$param1 = $request->get_param( 'param1' );
+    // Perform your logic here (e.g., database queries, calculations, etc.)
+    $result = dashboard_clean_old_triggers();
     return rest_ensure_response( $result );
 }
 

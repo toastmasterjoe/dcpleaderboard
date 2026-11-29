@@ -40,7 +40,6 @@ function wp_dcpleaderboard_rules_create_table() {
             CONSTRAINT point_rule_pk PRIMARY KEY (id)
         )
         $charset_collate;
-        CREATE FULLTEXT INDEX point_rule_name_IDX ON $table_name (`name`);
     ";
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     dbDelta( $sql );
@@ -87,7 +86,7 @@ function wp_dcpleaderboard_clubs_create_table() {
         `district_score_achieved_at` datetime DEFAULT NULL,
         PRIMARY KEY (`id`),
         UNIQUE KEY `club_number_UNIQUE` (`club_number`),
-        UNIQUE KEY `id_UNIQUE` (`id`)
+        KEY `district_division_area_IDX` (`district`, `division`, `area`)
     ) $charset_collate;";
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     dbDelta( $sql );
@@ -112,12 +111,11 @@ function wp_dcpleaderboard_rules_trigger_create_table() {
     	club_number varchar(45) NOT NULL,
     	created_date_time DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL,
     	CONSTRAINT points_rule_trigger_pk PRIMARY KEY (id),
+    	KEY points_rule_trigger_club_rule_date_IDX (club_id, point_rule_id, created_date_time),
     	CONSTRAINT $rule_fk FOREIGN KEY (point_rule_id) REFERENCES $points_rule_ref ,
     	CONSTRAINT $clubs_fk FOREIGN KEY (club_id) REFERENCES $dcpleaderboard_clubs_ref
     )
     $charset_collate;
-    CREATE INDEX points_rule_trigger_club_number_IDX USING BTREE ON $table_name(club_number);
-    CREATE INDEX points_rule_trigger_club_id_IDX USING BTREE ON $table_name(club_id);
     ";
 
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -159,23 +157,76 @@ function wp_dcpleaderboard_rules_populate_table() {
     }
 }
 
+/*
+ * dbDelta ignores standalone CREATE INDEX statements and CREATE TABLE IF NOT EXISTS never
+ * alters an existing table, so indexes on existing installs are brought in line here.
+ * Indexes are matched by their column list because index names differ between installs.
+ */
+function wp_dcpleaderboard_sync_table_indexes($table_name, array $wanted, array $obsolete) {
+    global $wpdb;
+
+    $existing = [];
+    foreach ((array) $wpdb->get_results("SHOW INDEX FROM $table_name", ARRAY_A) as $row) {
+        $existing[$row['Key_name']][(int) $row['Seq_in_index']] = $row['Column_name'];
+    }
+    foreach ($existing as $name => $columns) {
+        ksort($columns);
+        $existing[$name] = implode(',', $columns);
+    }
+
+    foreach ($wanted as $name => $columns) {
+        if (!in_array($columns, $existing, true)) {
+            $wpdb->query("ALTER TABLE $table_name ADD INDEX $name ($columns)");
+            if ($wpdb->last_error) {
+                error_log("Database  error: " . $wpdb->last_error);
+                return;
+            }
+        }
+    }
+
+    foreach ($existing as $name => $columns) {
+        if ($name !== 'PRIMARY' && in_array($columns, $obsolete, true)) {
+            $wpdb->query("ALTER TABLE $table_name DROP INDEX `$name`");
+            if ($wpdb->last_error) {
+                error_log("Database  error: " . $wpdb->last_error);
+            }
+        }
+    }
+}
+
+function wp_dcpleaderboard_sync_indexes() {
+    global $wpdb;
+
+    wp_dcpleaderboard_sync_table_indexes(
+        $wpdb->prefix . 'dcpleaderboard_clubs',
+        ['district_division_area_IDX' => 'district,division,area'],
+        ['id']
+    );
+    wp_dcpleaderboard_sync_table_indexes(
+        $wpdb->prefix . 'points_rule',
+        [],
+        ['name']
+    );
+    // The index on point_rule_id alone stays: MySQL requires it for the foreign key to the rules table
+    wp_dcpleaderboard_sync_table_indexes(
+        $wpdb->prefix . 'points_rule_trigger',
+        ['points_rule_trigger_club_rule_date_IDX' => 'club_id,point_rule_id,created_date_time'],
+        ['club_id', 'club_number']
+    );
+}
+
 function wp_dcpleaderboard_install_db() {
     wp_dcpleaderboard_clubs_create_table();
     wp_dcpleaderboard_rules_create_table();
     wp_dcpleaderboard_rules_populate_table();
     wp_dcpleaderboard_rules_trigger_create_table();
+    wp_dcpleaderboard_sync_indexes();
 }
 
 function wp_dcpleaderboard_rules_delete_table() {
     global $wpdb;
 
     $table_name = $wpdb->prefix . 'points_rule';
-
-    $wpdb->query( "DROP INDEX point_rule_name_IDX ON $table_name;");
-                    
-    if ($wpdb->last_error) {
-        error_log("Database  error: " . $wpdb->last_error);
-    }
 
     $wpdb->query( "DROP TABLE IF EXISTS $table_name;" );
     if ($wpdb->last_error) {

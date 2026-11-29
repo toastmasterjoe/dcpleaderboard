@@ -34,6 +34,26 @@ function get_end_of_previous_year_date() {
     return sprintf("6/30/%04d",  $monthNumber < 7 ? $currentYear - 1 : $currentYear);
 }
 
+function get_programme_year_start_and_end() {
+    $monthNumber = (int) date('n');//no leading zero
+    $currentYear = (int) date('Y');
+    if($monthNumber >= 7){
+        //Month is July new program year
+        $startYear = $currentYear;
+        $endYear = $currentYear+1;
+    } else {
+        $startYear = $currentYear-1;
+        $endYear = $currentYear;
+    }
+    $programmeYearStart = DateTime::createFromFormat('!n/j/Y', sprintf("7/1/%04d", $startYear))->format('Y-m-d H:i:s');
+    $programmeYearEnd = DateTime::createFromFormat('!n/j/Y', sprintf("6/30/%04d", $endYear))->setTime(23, 59, 59)->format('Y-m-d H:i:s');
+    
+    return [
+        'start_date' => $programmeYearStart,
+        'end_date' => $programmeYearEnd
+    ];
+} 
+
 function get_programme_year() {
     $monthNumber = (int) date('n');//no leading zero
     $currentYear = (int) date('Y');
