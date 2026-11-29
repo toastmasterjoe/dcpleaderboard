@@ -36,7 +36,7 @@
   <?php  submit_button(); ?>
   </form>
   <div>
-     <button id="syncdata" onclick="onSyncDataClick(event);">Synchronize Club Data</button>
-     <button id="clean-old-triggers" onclick="onCleanOldTriggersClick(event);">Clean Points From Previous Years</button>
+     <p class="submit"><button id="syncdata" class="button button-primary" onclick="onSyncDataClick(event);">Synchronize Club Data</button></p>
+     <p class="submit"><button id="clean-old-triggers" class="button button-primary" onclick="onCleanOldTriggersClick(event);">Clean Points From Previous Years</button></p>
   </div>
 </div>
